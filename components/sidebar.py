@@ -1,23 +1,33 @@
 import pandas as pd
 import streamlit as st
 
-REQUIRED_COLUMNS = {"product", "rating", "review", "date"}
+EN_TO_KO = {"product": "제품", "rating": "별점", "review": "리뷰내용", "date": "등록일"}
+KO_TO_EN = {v: k for k, v in EN_TO_KO.items()}
 
-def _validate_and_prepare_df(df: pd.DataFrame) -> pd.DataFrame:
-    lowered = {c.lower() for c in df.columns}
-    missing = REQUIRED_COLUMNS - lowered
-    if missing:
-        st.error(f"필수 컬럼 누락: {REQUIRED_COLUMNS} (현재: {sorted(df.columns)})")
+REQ_EN = set(EN_TO_KO.keys())   # product, rating, review, date
+REQ_KO = set(EN_TO_KO.values()) # 제품, 별점, 리뷰내용, 등록일
+
+def _normalize_and_prepare(df: pd.DataFrame) -> pd.DataFrame:
+    df = df.copy()
+    df.columns = [c.strip() for c in df.columns]
+
+    cols = set(df.columns)
+    cols_lower = {c.lower() for c in df.columns}
+
+    if REQ_EN.issubset(cols_lower):
+        df.columns = [c.lower() for c in df.columns]
+    elif REQ_KO.issubset(cols):
+        df.rename(columns=KO_TO_EN, inplace=True)
+    else:
+        st.error("필수 컬럼 누락")
         st.stop()
 
-    df = df.copy()
-    df.columns = [c.lower() for c in df.columns]
     df["rating"] = pd.to_numeric(df["rating"], errors="coerce")
     df["review"] = df["review"].astype(str)
     df = df.dropna(subset=["rating", "review"])
     return df
 
-def _apply_filters(df: pd.DataFrame):
+def _filter_view(df: pd.DataFrame):
     prods = ["(전체)"] + sorted(df["product"].astype(str).unique().tolist())
     with st.sidebar:
         pick = st.selectbox("상품 선택", prods)
@@ -27,21 +37,18 @@ def _apply_filters(df: pd.DataFrame):
     mask = (df["rating"] >= smin) & (df["rating"] <= smax)
     if pick != "(전체)":
         mask &= (df["product"].astype(str) == pick)
-    view = df[mask].copy()
-    return view, pick, (smin, smax)
+    return df[mask].copy(), pick, (smin, smax)
 
-def _render_history(max_items: int = 30, input_key: str = "query_text"):
+def _history_panel(max_items: int = 30, input_key: str = "query_text"):
     st.sidebar.subheader("🔎 검색 기록")
-    st.session_state.setdefault("search_history", [])  
+    st.session_state.setdefault("search_history", [])
 
-    col_a, col_b = st.sidebar.columns([1, 2])
-    with col_a:
-        if st.button("초기화", use_container_width=True):
-            st.session_state["search_history"] = []
-            # 메인 입력창도 비워서 자동 실행 방지
-            if input_key in st.session_state:
-                st.session_state[input_key] = ""
-            st.rerun()
+    col_a, _ = st.sidebar.columns([1, 2])
+    if col_a.button("초기화", use_container_width=True):
+        st.session_state["search_history"].clear()
+        if input_key in st.session_state:  # 자동 실행 방지
+            st.session_state[input_key] = ""
+        st.rerun()
 
     hist = st.session_state["search_history"]
     if not hist:
@@ -57,18 +64,15 @@ def _render_history(max_items: int = 30, input_key: str = "query_text"):
 
 def render_sidebar(show_history: bool = True, history_input_key: str = "query_text"):
     st.sidebar.header("📥 데이터")
-    uploader = st.sidebar.file_uploader(
-        "CSV 업로드 (testFile.csv업로드)", type=["csv"]
-    )
-    if not uploader:
+    up = st.sidebar.file_uploader("CSV 업로드 (sample/test.csv업로드)", type=["csv"])
+    if not up:
         st.info("샘플 CSV가 있으면 업로드해 주세요.")
         st.stop()
 
-    df = pd.read_csv(uploader)
-    df = _validate_and_prepare_df(df)
-    view, pick, rng = _apply_filters(df)
+    df = _normalize_and_prepare(pd.read_csv(up))
+    view, pick, rng = _filter_view(df)
 
     if show_history:
-        _render_history(input_key=history_input_key)
+        _history_panel(input_key=history_input_key)
 
     return df, view, pick, rng

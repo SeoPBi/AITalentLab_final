@@ -12,32 +12,31 @@ from pipelines.agent import build_agent
 from pipelines.graph import build_graph
 from langchain.agents import Tool
 from retrieval.search_service import calc_stats, top_keywords, search_reviews
-from components.sidebar import render_sidebar
+from components.sidebar import render_sidebar, EN_TO_KO
 
-# ===== UI =====
 st.set_page_config(page_title="리뷰 요약", page_icon="📝", layout="wide")
 st.title("📝 제품 리뷰 정리")
 
-# ===== 사이드바 =====
+#사이드바
 df, view, pick, (smin, smax) = render_sidebar(show_history=True, history_input_key="query_text")
 
-# ===== 핵심 지표 =====
+#핵심 지표
 st.subheader("🔎 미리보기")
-st.dataframe(view.head(15), use_container_width=True)
+st.dataframe(view.rename(columns=EN_TO_KO).head(15), use_container_width=True)
 
 st.subheader("📊 핵심 지표")
 c1, c2 = st.columns(2)
 c1.metric("리뷰 수", f"{len(view):,}")
 c2.metric("평균 평점", f"{view['rating'].mean():.2f}" if len(view) else "-")
 
-# ===== LLM / emb =====
+#LLM/emb 
 try:
     llm, emb = get_Settings()
 except ValueError as e:
     st.error(str(e))
     st.stop()
 
-# ===== RAG: FAISS 빌드 =====
+#RAG: FAISS 빌드
 texts = view["review"].fillna("").astype(str).tolist()
 metas  = [{"product": str(p)} for p in view["product"].fillna("").astype(str).tolist()]
 if len(texts) == 0:
@@ -47,7 +46,7 @@ if len(texts) == 0:
 vs = build_vector_store(texts, metas, emb)  
 retriever = get_retriever(vs, k=5)
 
-# ===== 검색 정의 =====
+#검색
 tools_stats = [
     Tool(name="calc_stats", func=lambda _: str(calc_stats(view)), description="현재 필터 통계"),
     Tool(name="top_keywords", func=lambda _: str(top_keywords(view, tokenize_korean, 10)), description="상위 키워드 10개"),
@@ -60,7 +59,7 @@ rag_chain = build_rag_chain(retriever, llm)
 agent_stats  = build_agent(llm, tools_stats,  memory=None)
 agent_search = build_agent(llm, tools_search, memory=None)
 
-# ===== LangGraph =====
+#LangGraph
 graph_app = build_graph(
     llm=llm,
     rag_chain=rag_chain,

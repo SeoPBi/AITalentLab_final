@@ -16,7 +16,7 @@ def get_Settings():
     )
 
     if not (AOAI_ENDPOINT and AOAI_API_KEY and DEPLOY_CHAT and DEPLOY_EMBED):
-        raise ValueError("환경변수(.env) 검증 실패: AOAI_ENDPOINT / AOAI_API_KEY / 배포명 확인 필요")
+        raise ValueError("환경변수(.env) 검증 실패")
 
     llm = AzureChatOpenAI(
         azure_endpoint=AOAI_ENDPOINT,
