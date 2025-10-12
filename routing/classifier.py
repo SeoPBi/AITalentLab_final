@@ -1,7 +1,7 @@
 import re
 
-RAG_HINTS   = ["근거", "인용", "요약", "장점", "단점", "top", "보고서", "정리", "리포트"]
-AGENT_HINTS = ["키워드", "통계", "비율", "상위", "찾아", "검색", "필터", "계산", "표"]
+RAG_HINTS   = ["원문", "리뷰 원문", "출처", "인용"]
+AGENT_HINTS = ["검색", "찾아"]
 
 def score_query(q: str) -> tuple[int, int]:
     text = q.lower()
