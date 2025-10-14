@@ -2,14 +2,14 @@
 # 제품 리뷰 요약 분석기
 # ------------------------------------------------------
 
-import os, pandas as pd, streamlit as st
+import streamlit as st
 from collections import Counter
-from utils.text_utils import WORD, tokenize_korean
+from retrieval.remove_stopwords import WORD, tokenize_korean
 from utils.config import get_Settings
 from retrieval.vector_store import build_vector_store, get_retriever
-from pipelines.rag import build_rag_chain
-from pipelines.agent import build_agent
-from pipelines.graph import build_graph
+from workflow.rag import build_rag_chain
+from workflow.agent import build_agent
+from workflow.graph import build_graph
 from langchain.agents import Tool
 from retrieval.search_service import calc_stats, top_keywords, search_reviews
 from components.sidebar import render_sidebar, EN_TO_KO
@@ -40,7 +40,7 @@ except ValueError as e:
 texts = view["review"].fillna("").astype(str).tolist()
 metas  = [{"product": str(p)} for p in view["product"].fillna("").astype(str).tolist()]
 if len(texts) == 0:
-    st.warning("RAG 빌드를 위해 필터 결과가 1건 이상 필요합니다.")
+    st.warning("결과없음")
     st.stop()
 
 vs = build_vector_store(texts, metas, emb)  

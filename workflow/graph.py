@@ -1,9 +1,9 @@
 from langgraph.graph import StateGraph, END
 from dataclasses import dataclass
 from typing import Any
-from pipelines.rag import run_rag
-from pipelines.agent import run_agent
-from routing.fuse import fuse_with_llm
+from workflow.rag import run_rag
+from workflow.agent import run_agent
+from routers.fuse import fuse_with_llm
 
 @dataclass
 class QAState:
