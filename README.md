@@ -3,7 +3,7 @@
 벡터 검색 → RAG 요약 → 에이전트 분석 단계를 거쳐 결과를 반환합니다.
 
 🎯 주요 목표
-리뷰 데이터에 대한 요약/인사이트 제공
+# 리뷰 데이터에 대한 요약 정보 제공 #
 RAG (Retrieval-Augmented Generation) 구조로 문맥 기반 답변 생성
 LangGraph로 RAG, Agent, Search 모듈을 시각적으로 관리
 Streamlit UI에서 대화형 검색 및 히스토리 관리
