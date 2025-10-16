@@ -68,19 +68,34 @@ graph_app = build_graph(
 )
 
 st.subheader("🧠 질문 입력")
-q = st.text_input("질문을 입력하세요", placeholder="예시) 리뷰 요약해줘", key="query_text")
+q = st.text_input("질문을 입력하세요", key="query_text",
+                  placeholder="예) 리뷰 요약해줘")
 
-if "search_history" not in st.session_state:
-    st.session_state["search_history"] = []
+run_clicked = st.button("🔎 요약 실행", type="primary")
+if run_clicked:
+    st.session_state["allow_run"] = True
 
-if q:
+if st.session_state.get("allow_run") and q:
     with st.spinner("답변 준비 중…"):
         result = graph_app.invoke({"question": q})
-    st.success("답변 완료")
+
+    st.success("✅ 답변 완료")
     st.write(result["answer"])
 
-    # 검색 기록 저장
-    st.session_state["search_history"].append({
-        "question": q,
-        "answer": result["answer"]
-    })
+    #히스토리 저장
+    st.session_state.setdefault("search_history", [])
+    st.session_state["search_history"].append({"question": q, "answer": result["answer"]})
+
+    #결과를 세션에 저장해 rerun 후에도 유지
+    st.session_state["last_q"] = q
+    st.session_state["last_answer"] = result["answer"]
+
+    st.session_state["allow_run"] = False
+
+    #사이드바 즉시 반영을 위해 rerun
+    st.rerun()
+
+#rerun 이후에도 마지막 결과가 보이도록 렌더
+if st.session_state.get("last_answer"):
+    st.subheader("✅ 요약 결과")
+    st.write(st.session_state["last_answer"])
